@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import print_function, division
 import os 
+from pymic.util.path_utils import manifest_path
 import copy 
 import torch
 import random
@@ -103,9 +104,9 @@ def get_human_body_mask_and_crop(input_dir, out_img_dir, out_mask_dir):
     img_names  = sorted(img_names)
     for img_name in img_names:
         print(img_name)
-        input_name = input_dir + "/" + img_name
-        out_name   = out_img_dir + "/" + img_name 
-        mask_name  = out_mask_dir + "/" + img_name 
+        input_name = manifest_path(input_dir, img_name)
+        out_name = manifest_path(out_img_dir, img_name)
+        mask_name = manifest_path(out_mask_dir, img_name)
         if(os.path.isfile(out_name)):
             continue
         img_obj = sitk.ReadImage(input_name)
@@ -322,4 +323,4 @@ def self_volume_fusion(x, fg_num, fuse_ratio, size_min, size_max):
             y[n, :, dt_l:dt_l+db, ht_l:ht_l+hb, wt_l:wt_l+wb] = t_crop * (1.0 - fg_w) + s_crop * fg_w
             fg_mask[n, 0, dt_l:dt_l+db, ht_l:ht_l+hb, wt_l:wt_l+wb] = \
                 torch.ones([1, db, hb, wb]) * fg_m
-    return y, fg_mask 
+    return y, fg_mask

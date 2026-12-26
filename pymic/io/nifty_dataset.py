@@ -10,6 +10,7 @@ from pathlib import Path
 from torch.utils.data import Dataset
 from pymic import TaskType
 from pymic.io.image_read_write import load_image_as_nd_array
+from pymic.util.path_utils import manifest_path
 
 def check_and_expand_dim(x, img_dim):
     """
@@ -70,7 +71,7 @@ class NiftyDataset(Dataset):
         logging.warning(temp_name)
         if(temp_name.endswith(".h5")):
             self.h5files = True
-            temp_full_name = os.path.join(self.root_dir, temp_name)
+            temp_full_name = manifest_path(self.root_dir, temp_name)
             h5f = h5py.File(temp_full_name, 'r')
             if(self.label_key not in h5f):
                 self.with_label = False
@@ -99,7 +100,7 @@ class NiftyDataset(Dataset):
         csv_keys = list(self.csv_items.keys())        
         label_idx  = csv_keys.index(self.label_key)
         label_name = self.csv_items.iloc[idx, label_idx]
-        label_name_full = os.path.join(self.root_dir, label_name)
+        label_name_full = manifest_path(self.root_dir, label_name)
         label_name_full = str(Path(label_name_full).resolve())
         label = load_image_as_nd_array(label_name_full)['data_array']
         if(self.task ==  TaskType.SEGMENTATION):
@@ -109,7 +110,7 @@ class NiftyDataset(Dataset):
         return label, label_name
 
     def __get_pixel_weight__(self, idx):
-        weight_name = os.path.join(self.root_dir, 
+        weight_name = manifest_path(self.root_dir,
             self.csv_items.iloc[idx, self.pixel_weight_idx])
         weight = load_image_as_nd_array(weight_name)['data_array']
         weight = np.asarray(weight, np.float32)
@@ -139,7 +140,7 @@ class NiftyDataset(Dataset):
         image_shape = None 
         if(self.h5files):
             sample_name = self.csv_items.iloc[idx, 0]
-            h5f = h5py.File(os.path.join(self.root_dir, sample_name), 'r')
+            h5f = h5py.File(manifest_path(self.root_dir, sample_name), 'r')
             img = check_and_expand_dim(h5f['image'][:], self.image_dim)
             sample = {'image':img}
             if(self.with_label):
@@ -149,7 +150,7 @@ class NiftyDataset(Dataset):
         else:            
             for i in range (self.modal_num):
                 image_name = self.csv_items.iloc[idx, i]
-                image_full_name = os.path.join(self.root_dir, image_name)
+                image_full_name = manifest_path(self.root_dir, image_name)
                 image_full_name = str(Path(image_full_name).resolve())
                 if(os.path.exists(image_full_name)):
                     image_dict = load_image_as_nd_array(image_full_name)
@@ -234,8 +235,8 @@ class ClassificationDataset(Dataset):
     def __getitem__(self, idx):
         names_list, image_list = [], []
         for i in range (self.modal_num):
-            image_name = Path(self.csv_items.iloc[idx, i]).resolve()
-            image_full_name = os.path.join(self.root_dir, image_name)
+            image_name = str(self.csv_items.iloc[idx, i])
+            image_full_name = manifest_path(self.root_dir, image_name)
             image_dict = load_image_as_nd_array(image_full_name)
             image_data = image_dict['data_array']
             names_list.append(image_name)

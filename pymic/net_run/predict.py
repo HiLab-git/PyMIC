@@ -18,21 +18,21 @@ def main():
     """
     if(len(sys.argv) < 2):
         print('Number of arguments should be at least 2. e.g.')
-        print('   pymic_test config.cfg -test_csv train.csv -output_dir result_dir -ckpt_mode 1')
+        print('   pymic_test --cfg config.cfg --test_csv test.csv --output_dir result_dir --ckpt_mode 1')
         exit()
     parser = argparse.ArgumentParser()
-    parser.add_argument("cfg", help="configuration file for testing")
-    parser.add_argument("-test_csv", help="the csv file for testing images", 
+    parser.add_argument("--cfg", required=True, help="configuration file for testing")
+    parser.add_argument("--test_csv", help="the csv file for testing images",
                         required=False, default=None)
-    parser.add_argument("-output_dir", help="the output dir for inference results", 
+    parser.add_argument("--output_dir", help="the output dir for inference results",
                     required=False, default=None)
-    parser.add_argument("-ckpt_dir", help="the dir for trained model", 
+    parser.add_argument("--ckpt_dir", help="the dir for trained model",
                     required=False, default=None)
-    parser.add_argument("-ckpt_mode", help="the mode for chekpoint: 0-latest, 1-best, 2-customized", 
+    parser.add_argument("--ckpt_mode", help="the mode for chekpoint: 0-latest, 1-best, 2-customized",
                     required=False, default=None)
-    parser.add_argument("-ckpt_name", help="the name chekpoint if ckpt_mode = 2", 
+    parser.add_argument("--ckpt_name", help="the name chekpoint if ckpt_mode = 2",
                     required=False, default=None)
-    parser.add_argument("-gpus", help="the gpus for runing, e.g., [0]", 
+    parser.add_argument("--gpus", help="the gpus for runing, e.g., [0]",
                     required=False, default=None)
     args = parser.parse_args()
     if(not os.path.isfile(args.cfg)):
@@ -44,10 +44,10 @@ def main():
         os.makedirs(log_dir, exist_ok=True)
 
     if sys.version.startswith("3.9"):
-        logging.basicConfig(filename=log_dir+"/log_test.txt", 
+        logging.basicConfig(filename=os.path.join(log_dir, "log_test.txt"),
                             level=logging.INFO, format='%(message)s', force=True) # for python 3.9
     else:
-        logging.basicConfig(filename=log_dir+"/log_test.txt", 
+        logging.basicConfig(filename=os.path.join(log_dir, "log_test.txt"),
                             level=logging.INFO, format='%(message)s') # for python 3.6
     logging.getLogger().addHandler(logging.StreamHandler(sys.stdout))
     dst_cfg = os.path.basename(args.cfg)

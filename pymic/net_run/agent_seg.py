@@ -31,6 +31,7 @@ from pymic.transform.trans_dict import TransformDict
 from pymic.util.post_process import PostProcessDict
 from pymic.util.image_process import convert_label
 from pymic.util.general import mixup, tensor_shape_match
+from pymic.util.path_utils import directory_name, portable_basename, flatten_path, manifest_path, split_image_extension
 
 class SegmentationAgent(NetRunAgent):
     def __init__(self, config, stage = 'train'):
@@ -349,11 +350,9 @@ class SegmentationAgent(NetRunAgent):
         self.net.to(self.device)
         
         ckpt_dir    = self.config['training']['ckpt_dir']
-        if(ckpt_dir[-1] == "/"):
-            ckpt_dir = ckpt_dir[:-1]
         ckpt_prefix = self.config['training'].get('ckpt_prefix', None)
         if(ckpt_prefix is None):
-            ckpt_prefix = ckpt_dir.split('/')[-1]
+            ckpt_prefix = directory_name(ckpt_dir)
         # iter_start  = self.config['training']['iter_start']       
         iter_start  = 0     
         iter_max    = self.config['training']['iter_max']
@@ -376,7 +375,7 @@ class SegmentationAgent(NetRunAgent):
         ckpt_init_mode = self.config['training'].get('ckpt_init_mode', 0)
         ckpt_for_optm  = None 
         if(ckpt_init_name is not None):
-            checkpoint = torch.load(ckpt_dir + "/" + ckpt_init_name, map_location = self.device)
+            checkpoint = torch.load(os.path.join(ckpt_dir, ckpt_init_name), map_location = self.device)
             pretrained_dict = checkpoint['model_state_dict']
             self.load_pretrained_weights(self.net, pretrained_dict, device_ids)
 
@@ -424,9 +423,9 @@ class SegmentationAgent(NetRunAgent):
                         'valid_pred': self.max_val_dice,
                         'model_state_dict': self.best_model_wts,
                         'optimizer_state_dict': self.optimizer.state_dict()}
-                    save_name = "{0:}/{1:}_best.pt".format(ckpt_dir, ckpt_prefix)
+                    save_name = os.path.join(ckpt_dir, "{}_best.pt".format(ckpt_prefix))
                     torch.save(save_dict, save_name) 
-                    txt_file = open("{0:}/{1:}_best.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                    txt_file = open(os.path.join(ckpt_dir, "{}_best.txt".format(ckpt_prefix)), 'wt')
                     txt_file.write(str(self.max_val_it))
                     txt_file.close()
                 else:
@@ -441,9 +440,9 @@ class SegmentationAgent(NetRunAgent):
                              'optimizer_state_dict': self.optimizer.state_dict()}
                 if(valid_scalars is not None):
                     save_dict['valid_pred']  = valid_scalars['avg_fg_dice']
-                save_name = "{0:}/{1:}_{2:}.pt".format(ckpt_dir, ckpt_prefix, self.glob_it)
+                save_name = os.path.join(ckpt_dir, "{}_{}.pt".format(ckpt_prefix, self.glob_it))
                 torch.save(save_dict, save_name) 
-                txt_file = open("{0:}/{1:}_latest.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                txt_file = open(os.path.join(ckpt_dir, "{}_latest.txt".format(ckpt_prefix)), 'wt')
                 txt_file.write(str(self.glob_it))
                 txt_file.close()
             if(stop_now):
@@ -614,28 +613,21 @@ class SegmentationAgent(NetRunAgent):
             test_dir = self.config['dataset']['train_dir']
 
         for i in range(output.shape[0]):
-            save_name = names[i][0].split('/')[-1] if ignore_dir else \
-                names[i][0].replace('/', '_')
+            save_name = portable_basename(names[i][0]) if ignore_dir else flatten_path(names[i][0])
             if((filename_replace_source is  not None) and (filename_replace_target is not None)):
                 save_name = save_name.replace(filename_replace_source, filename_replace_target)
             print(save_name)
-            save_name = "{0:}/{1:}".format(output_dir, save_name)
-            save_nd_array_as_image(output[i], save_name, test_dir + '/' + names[i][0])
-            save_name_split = save_name.split('.')
-
+            save_name = os.path.join(output_dir, save_name)
+            reference_name = manifest_path(test_dir, names[i][0])
+            save_nd_array_as_image(output[i], save_name, reference_name)
             if(not save_prob):
                 continue
-            if('.nii.gz' in save_name):
-                save_prefix = '.'.join(save_name_split[:-2])
-                save_format = 'nii.gz'
-            else:
-                save_prefix = '.'.join(save_name_split[:-1])
-                save_format = save_name_split[-1]
+            save_prefix, save_extension = split_image_extension(save_name)
             
             class_num = prob.shape[1]
             for c in range(0, class_num):
                 temp_prob = prob[i][c]
-                prob_save_name = "{0:}_prob_{1:}.{2:}".format(save_prefix, c, save_format)
+                prob_save_name = "{}_prob_{}{}".format(save_prefix, c, save_extension)
                 if(len(temp_prob.shape) == 2):
                     temp_prob = np.asarray(temp_prob * 255, np.uint8)
-                save_nd_array_as_image(temp_prob, prob_save_name, test_dir + '/' + names[i][0])
+                save_nd_array_as_image(temp_prob, prob_save_name, reference_name)

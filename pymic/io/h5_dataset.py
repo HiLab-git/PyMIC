@@ -9,6 +9,7 @@ import pandas as pd
 from torch.utils.data import Dataset
 from torch.utils.data.sampler import Sampler
 from pymic import TaskType
+from pymic.util.path_utils import manifest_path
 
 class H5DataSet_backup(Dataset):
     """
@@ -33,7 +34,7 @@ class H5DataSet_backup(Dataset):
 
     def __getitem__(self, idx):
         sample_name = self.sample_list[idx]
-        h5f = h5py.File(self.root_dir + '/' +  sample_name, 'r')
+        h5f = h5py.File(manifest_path(self.root_dir, sample_name), 'r')
         image = h5f['image'][:]
         label = h5f['label'][:]
         sample = {'image': image, 'label': label}

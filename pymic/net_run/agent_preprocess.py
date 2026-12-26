@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import print_function, division
 import os
+from pymic.util.path_utils import output_path, split_image_extension
 import sys
 import torch
 import torchvision.transforms as transforms
@@ -86,7 +87,7 @@ class PreprocessAgent(object):
                 labels    = data.get('label', None)                    
                 img_names = data['names']
                 if(len(img_names) == modal_num): # for unlabeled dataset
-                    lab_names = [item.replace(".nii.gz", "_lab.nii.gz") for item in img_names[0]] 
+                    lab_names = ["{}_lab{}".format(*split_image_extension(item)) for item in img_names[0]]
                 else:
                     lab_names = img_names[-1]
                 B, C    = inputs.shape[0], inputs.shape[1]
@@ -117,14 +118,15 @@ class PreprocessAgent(object):
 
                 for b in range(B):
                     for c in range(C):
-                        image_name = out_dir + "/" + img_names[c][b]
+                        image_name = output_path(out_dir, img_names[c][b])
                         print(image_name)
-                        out_dir_full = "/".join(image_name.split("/")[:-1])
+                        out_dir_full = os.path.dirname(image_name)
                         print(out_dir_full)
                         if(not os.path.exists(out_dir_full)):
-                            os.mkdir(out_dir_full)
+                            os.makedirs(out_dir_full, exist_ok=True)
                         save_nd_array_as_image(inputs[b][c], image_name, reference_name = None, spacing=spacing)        
                     if(labels is not None):
-                        label_name = out_dir + "/" + lab_names[b]
+                        label_name = output_path(out_dir, lab_names[b])
+                        os.makedirs(os.path.dirname(label_name), exist_ok=True)
                         print(label_name)
                         save_nd_array_as_image(labels[b][0], label_name, reference_name = None, spacing=spacing)

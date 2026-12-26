@@ -366,16 +366,16 @@ def main():
     
     .. code-block:: none
 
-        pymic_evaluate_seg -cfg config.cfg
+        pymic_eval_seg --cfg config.cfg
 
     The configuration file should have an `evaluation` section.
     See :mod:`pymic.util.evaluation_seg.evaluation` for details of the configuration required.
 
-    In addition, you can also provide a list of args in the command if -cfg is not used. For example:
+    You can also provide arguments directly when --cfg is not used.
 
     .. code-block:: none
 
-        pymic_evaluate_seg -metric dice -cls_index 255 -gt_dir ground_truth_dir -seg_dir segmentation_dir
+        pymic_eval_seg --metric dice --cls_index 255 --gt_dir ground_truth_dir --seg_dir segmentation_dir
 
     """
     parser = argparse.ArgumentParser()

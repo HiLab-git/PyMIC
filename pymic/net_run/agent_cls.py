@@ -2,6 +2,8 @@
 from __future__ import print_function, division
 
 import copy
+import os
+from pymic.util.path_utils import directory_name, split_image_extension
 import csv
 import logging
 import time
@@ -243,11 +245,9 @@ class ClassificationAgent(NetRunAgent):
         self.net.to(self.device)
 
         ckpt_dir    = self.config['training']['ckpt_dir']
-        if(ckpt_dir[-1] == "/"):
-            ckpt_dir = ckpt_dir[:-1]
         ckpt_prefix = self.config['training'].get('ckpt_prefix', None)
         if(ckpt_prefix is None):
-            ckpt_prefix = ckpt_dir.split('/')[-1]
+            ckpt_prefix = directory_name(ckpt_dir)
         iter_start  = 0
         iter_max    = self.config['training']['iter_max']
         iter_valid  = self.config['training']['iter_valid']
@@ -268,7 +268,7 @@ class ClassificationAgent(NetRunAgent):
         ckpt_init_mode = self.config['training'].get('ckpt_init_mode', 0)
 
         if(ckpt_init_name is not None):
-            checkpoint = torch.load(ckpt_dir + "/" + ckpt_init_name, map_location = self.device)
+            checkpoint = torch.load(os.path.join(ckpt_dir, ckpt_init_name), map_location = self.device)
             pretrained_dict = checkpoint['model_state_dict']
             self.load_pretrained_weights(self.net, pretrained_dict, device_ids)
             if(ckpt_init_mode > 0): # Load  other information
@@ -314,9 +314,9 @@ class ClassificationAgent(NetRunAgent):
                     'valid_pred': self.max_val_score,
                     'model_state_dict': self.best_model_wts,
                     'optimizer_state_dict': self.optimizer.state_dict()}
-                save_name = "{0:}/{1:}_best.pt".format(ckpt_dir, ckpt_prefix)
+                save_name = os.path.join(ckpt_dir, "{}_best.pt".format(ckpt_prefix))
                 torch.save(save_dict, save_name) 
-                txt_file = open("{0:}/{1:}_best.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                txt_file = open(os.path.join(ckpt_dir, "{}_best.txt".format(ckpt_prefix)), 'wt')
                 txt_file.write(str(self.max_val_it))
                 txt_file.close()
             
@@ -328,9 +328,9 @@ class ClassificationAgent(NetRunAgent):
                              'valid_pred': valid_scalars[metrics],
                              'model_state_dict': self.net.state_dict(),
                              'optimizer_state_dict': self.optimizer.state_dict()}
-                save_name = "{0:}/{1:}_{2:}.pt".format(ckpt_dir, ckpt_prefix, self.glob_it)
+                save_name = os.path.join(ckpt_dir, "{}_{}.pt".format(ckpt_prefix, self.glob_it))
                 torch.save(save_dict, save_name) 
-                txt_file = open("{0:}/{1:}_latest.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                txt_file = open(os.path.join(ckpt_dir, "{}_latest.txt".format(ckpt_prefix)), 'wt')
                 txt_file.write(str(self.glob_it))
                 txt_file.close()
             if(stop_now):
@@ -352,7 +352,7 @@ class ClassificationAgent(NetRunAgent):
         if(self.config['testing'].get('evaluation_mode', True)):
             self.net.eval()
         
-        output_csv   = self.config['testing']['output_dir'] + '/' + self.config['testing']['output_csv']
+        output_csv = os.path.join(self.config['testing']['output_dir'], self.config['testing']['output_csv'])
         class_num    = self.config['network']['class_num']
         save_probability = self.config['testing'].get('save_probability', False)
         
@@ -394,7 +394,8 @@ class ClassificationAgent(NetRunAgent):
             for item in out_lab_list:
                 csv_writer.writerow(item)
         if(save_probability):
-            prob_csv = output_csv.replace(".csv", "_prob.csv")
+            output_stem, output_extension = split_image_extension(output_csv)
+            prob_csv = output_stem + "_prob" + output_extension
             with open(prob_csv, mode='w') as csv_file:
                 csv_writer = csv.writer(csv_file, delimiter=',', 
                                     quotechar='"',quoting=csv.QUOTE_MINIMAL)

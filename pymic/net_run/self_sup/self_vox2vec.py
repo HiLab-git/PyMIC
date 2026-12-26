@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from __future__ import print_function, division
 import copy
+import os
+from pymic.util.path_utils import directory_name
 import logging
 import time
 import logging
@@ -190,7 +192,7 @@ class SelfSupVox2Vec(SegmentationAgent):
         ckpt_dir    = self.config['training']['ckpt_dir']
         ckpt_prefix = self.config['training'].get('ckpt_prefix', None)
         if(ckpt_prefix is None):
-            ckpt_prefix = ckpt_dir.split('/')[-1]
+            ckpt_prefix = directory_name(ckpt_dir)
         # iter_start  = self.config['training']['iter_start']
         iter_start  = 0 
         iter_max    = self.config['training']['iter_max']
@@ -214,7 +216,7 @@ class SelfSupVox2Vec(SegmentationAgent):
         ckpt_init_mode = self.config['training'].get('ckpt_init_mode', 0)
         ckpt_for_optm  = None 
         if(ckpt_init_name is not None):
-            checkpoint = torch.load(ckpt_dir + "/" + ckpt_init_name, map_location = self.device)
+            checkpoint = torch.load(os.path.join(ckpt_dir, ckpt_init_name), map_location = self.device)
             pretrained_dict = checkpoint['model_state_dict']
             pretrain_head_dict = checkpoint['head_state_dict']
             self.load_pretrained_weights(self.net, pretrained_dict, device_ids)
@@ -271,9 +273,9 @@ class SelfSupVox2Vec(SegmentationAgent):
                     'model_state_dict': self.best_model_wts,
                     'head_state_dict': self.best_head_wts,
                     'optimizer_state_dict': self.optimizer.state_dict()}
-                save_name = "{0:}/{1:}_best.pt".format(ckpt_dir, ckpt_prefix)
+                save_name = os.path.join(ckpt_dir, "{}_best.pt".format(ckpt_prefix))
                 torch.save(save_dict, save_name) 
-                txt_file = open("{0:}/{1:}_best.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                txt_file = open(os.path.join(ckpt_dir, "{}_best.txt".format(ckpt_prefix)), 'wt')
                 txt_file.write(str(self.min_loss_it))
                 txt_file.close()
 
@@ -290,9 +292,9 @@ class SelfSupVox2Vec(SegmentationAgent):
                              'head_state_dict': self.head.module.state_dict() \
                                  if len(device_ids) > 1 else self.head.state_dict(),
                              'optimizer_state_dict': self.optimizer.state_dict()}
-                save_name = "{0:}/{1:}_{2:}.pt".format(ckpt_dir, ckpt_prefix, self.glob_it)
+                save_name = os.path.join(ckpt_dir, "{}_{}.pt".format(ckpt_prefix, self.glob_it))
                 torch.save(save_dict, save_name) 
-                txt_file = open("{0:}/{1:}_latest.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                txt_file = open(os.path.join(ckpt_dir, "{}_latest.txt".format(ckpt_prefix)), 'wt')
                 txt_file.write(str(self.glob_it))
                 txt_file.close()
             if(stop_now):

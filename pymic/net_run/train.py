@@ -51,10 +51,10 @@ def main():
     """
     if(len(sys.argv) < 2):
         print('Number of arguments should be at least 2. e.g.')
-        print('   pymic_train config.cfg --train_csv train.csv')
+        print('   pymic_train --cfg config.cfg --train_csv train.csv')
         exit()
     parser = argparse.ArgumentParser()
-    parser.add_argument("cfg", help="configuration file for training")
+    parser.add_argument("--cfg", required=True, help="configuration file for training")
     parser.add_argument("--train_csv", help="the csv file for training images", 
                         required=False, default=None)
     parser.add_argument("--valid_csv", help="the csv file for validation images", 
@@ -80,7 +80,7 @@ def main():
     logging.basicConfig(filename=log_filename, 
                         level=logging.INFO, format='%(message)s', force=True) # for python 3.9
     logging.getLogger().addHandler(logging.StreamHandler(sys.stdout))
-    dst_cfg = os.path.basename(args.cfg) #args.cfg if "/" not in args.cfg else args.cfg.split("/")[-1]
+    dst_cfg = os.path.basename(args.cfg)
     wrtie_config(config, os.path.join(log_dir, dst_cfg))
 
     task     = config['dataset']['task_type']

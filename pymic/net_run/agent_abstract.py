@@ -9,6 +9,7 @@ import numpy as np
 import torch.optim as optim
 from abc import ABCMeta, abstractmethod
 from pymic.net_run.get_optimizer import get_lr_scheduler, get_optimizer
+from pymic.util.path_utils import directory_name
 
 def seed_torch(seed=1):
     """
@@ -159,14 +160,14 @@ class NetRunAgent(object):
             ckpt_dir    = self.config['training']['ckpt_dir']
             ckpt_prefix = self.config['training'].get('ckpt_prefix', None)
             if(ckpt_prefix is None):
-                ckpt_prefix = ckpt_dir.split('/')[-1]
-            txt_name = ckpt_dir + '/' + ckpt_prefix
+                ckpt_prefix = directory_name(ckpt_dir)
+            txt_name = os.path.join(ckpt_dir, ckpt_prefix)
             txt_name += "_latest.txt" if ckpt_mode == 0 else "_best.txt"
             with open(txt_name, 'r') as txt_file:
                 it_num = txt_file.read().replace('\n', '') 
-                ckpt_name = "{0:}/{1:}_{2:}.pt".format(ckpt_dir, ckpt_prefix, it_num)
+                ckpt_name = os.path.join(ckpt_dir, "{}_{}.pt".format(ckpt_prefix, it_num))
                 if(ckpt_mode == 1 and not os.path.isfile(ckpt_name)):
-                    ckpt_name = "{0:}/{1:}_best.pt".format(ckpt_dir, ckpt_prefix)
+                    ckpt_name = os.path.join(ckpt_dir, "{}_best.pt".format(ckpt_prefix))
         else:
             ckpt_name =  self.config['testing']['ckpt_name']
         return ckpt_name

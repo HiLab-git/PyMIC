@@ -4,7 +4,7 @@ code adapted from: https://github.com/Beckschen/TransUNet
 """
 from __future__ import print_function, division
 
-from os.path import join as pjoin
+from posixpath import join as pjoin
 from collections import OrderedDict
 
 import torch

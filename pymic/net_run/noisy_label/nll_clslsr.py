@@ -2,6 +2,7 @@
 from __future__ import print_function, division
 import logging
 import os
+from pymic.util.path_utils import portable_basename, split_image_extension
 import scipy
 import torch
 import numpy as np 
@@ -142,9 +143,9 @@ class NLLCLSLSR(SegmentationAgent):
         print(gt.shape, pred_cat.shape)
         conf = get_confident_map(gt, pred_cat)
         conf = conf.reshape(-1, 256, 256).astype(np.uint8) * 255
-        save_dir = self.config['dataset']['train_dir'] + "/slsr_conf"
+        save_dir = os.path.join(self.config['dataset']['train_dir'], "slsr_conf")
         for idx in range(len(filename_list)):
-            filename = filename_list[idx][0][0].split('/')[-1]
+            filename = portable_basename(filename_list[idx][0][0])
             conf_map = Image.fromarray(conf[idx])
             dst_path = os.path.join(save_dir, filename)
             conf_map.save(dst_path)
@@ -185,12 +186,13 @@ def get_confidence_map(cfg_file):
     df_train = pd.read_csv(csv_file)
     pixel_weight = []
     for i in range(len(df_train["label"])):
-        lab_name = df_train["label"][i].split('/')[-1]
-        weight_name = "slsr_conf/" + lab_name
+        lab_name = portable_basename(df_train["label"][i])
+        weight_name = os.path.join("slsr_conf", lab_name)
         pixel_weight.append(weight_name)
     train_cl_dict = {"image": df_train["image"],
                    "pixel_weight": pixel_weight,
                    "label": df_train["label"]}
-    train_cl_csv = csv_file.replace(".csv", "_clslsr.csv")
+    csv_stem, csv_extension = split_image_extension(csv_file)
+    train_cl_csv = csv_stem + "_clslsr" + csv_extension
     df_cl = pd.DataFrame.from_dict(train_cl_dict)
     df_cl.to_csv(train_cl_csv, index = False)

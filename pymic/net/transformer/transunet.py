@@ -14,7 +14,7 @@ from torch.nn.modules.utils import _pair
 
 import numpy as np 
 from scipy import ndimage
-from os.path import join as pjoin
+from posixpath import join as pjoin
 import pymic.net.transformer.transunet_cfg as configs
 from pymic.net.transformer.transunet_resnet import ResNetV2
 

@@ -12,13 +12,13 @@ for segmentation with full supervision, run the fullowing command:
 
 .. code-block:: bash
 
-    pymic_train myconfig.cfg 
+    pymic_train --cfg myconfig.cfg
 
 After training, run the following command for testing:
 
 .. code-block:: bash
 
-    pymic_test myconfig.cfg
+    pymic_test --cfg myconfig.cfg
 
 .. tip::
 
@@ -139,7 +139,7 @@ For example, for segmentation tasks, run:
 
 .. code-block:: none
 
-   pymic_eval_seg evaluation.cfg 
+   pymic_eval_seg --cfg evaluation.cfg
 
 The configuration file is like (an example from 
 `PyMIC_examples/seg_ssl/ACDC <https://github.com/HiLab-git/PyMIC_examples/tree/main/seg_ssl/ACDC>`_):
@@ -161,7 +161,7 @@ For classification tasks, run:
 
 .. code-block:: none
 
-   pymic_eval_cls evaluation.cfg 
+   pymic_eval_cls --cfg evaluation.cfg
 
 The configuration file is like (an example from 
 `PyMIC_examples/classification/CHNCXR <https://github.com/HiLab-git/PyMIC_examples/tree/main/classification/CHNCXR>`_):

@@ -2,6 +2,7 @@
 from __future__ import print_function, division
 import logging
 import os
+from pymic.util.path_utils import portable_basename, manifest_path, split_image_extension
 import numpy as np
 import random
 import time
@@ -139,22 +140,23 @@ class WSLDMSPS(WSLDMPLS):
         test_dir = self.config['dataset'].get('test_dir', None)
         if(test_dir is None):
             test_dir = self.config['dataset']['train_dir']
-        img_name  = names[0][0].split('/')[-1]
+        img_name  = portable_basename(names[0][0])
         print(img_name)
         lab0_name = img_name
-        if(".h5" in lab0_name):
-            lab0_name = lab0_name.replace(".h5", ".nii.gz")
-        save_nd_array_as_image(lab0[0], output_dir + "/" + lab0_name, test_dir + '/' + names[0][0])
+        if lab0_name.endswith(".h5"):
+            lab0_name = lab0_name[:-3] + ".nii.gz"
+        lab_stem, lab_extension = split_image_extension(lab0_name)
+        save_nd_array_as_image(lab0[0], os.path.join(output_dir, lab0_name), manifest_path(test_dir, names[0][0]))
         if(test_mode == 1):
-            lab1_name = lab0_name.replace(".nii.gz", "_predaux.nii.gz")
-            save_nd_array_as_image(lab1[0], output_dir + "/" + lab1_name, test_dir + '/' + names[0][0])
+            lab1_name = lab_stem + "_predaux" + lab_extension
+            save_nd_array_as_image(lab1[0], os.path.join(output_dir, lab1_name), manifest_path(test_dir, names[0][0]))
             C = pred0.shape[1]
             uct = -1.0 * np.sum(prob_mean * np.log(prob_mean), axis=1, keepdims=False)/ np.log(C)
-            uct_name = lab0_name.replace(".nii.gz", "_uncertainty.nii.gz")
-            save_nd_array_as_image(uct[0], output_dir + "/" + uct_name, test_dir + '/' + names[0][0])
+            uct_name = lab_stem + "_uncertainty" + lab_extension
+            save_nd_array_as_image(uct[0], os.path.join(output_dir, uct_name), manifest_path(test_dir, names[0][0]))
             conf_mask = uct < uct_threshold
             conf_lab  = conf_mask * lab_mean + (1 - conf_mask)*4
-            conf_lab_name = lab0_name.replace(".nii.gz", "_seeds_expand.nii.gz")
+            conf_lab_name = lab_stem + "_seeds_expand" + lab_extension
             
             # get the largest connected component in each slice for each class
             D, H, W = conf_lab[0].shape
@@ -168,7 +170,4 @@ class WSLDMSPS(WSLDMPLS):
                     if(np.sum(diff) > 0):
                         lab2d[diff] = C 
                 conf_lab[0][d] = lab2d
-            save_nd_array_as_image(conf_lab[0], output_dir + "/" + conf_lab_name, test_dir + '/' + img_name)
-            
-            
-            
+            save_nd_array_as_image(conf_lab[0], os.path.join(output_dir, conf_lab_name), manifest_path(test_dir, names[0][0]))

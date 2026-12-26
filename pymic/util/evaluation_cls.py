@@ -16,7 +16,7 @@ import sklearn.metrics as metrics
 from scipy import ndimage
 from pymic.io.image_read_write import *
 from pymic.util.image_process import *
-from pymic.util.parse_config import parse_config
+from pymic.util.parse_config import parse_config, parse_value_from_string
 
 def accuracy(gt_label, pred_label):
     """
@@ -98,7 +98,7 @@ def binary_evaluation(config):
         score_list.append(score)
         print("{0:}: {1:}".format(metric, score))
 
-    out_csv = prob_csv.replace("prob", "eval")
+    out_csv = os.path.join(os.path.dirname(prob_csv), os.path.basename(prob_csv).replace("prob", "eval"))
     with open(out_csv, mode='w') as csv_file:
         csv_writer = csv.writer(csv_file, delimiter=',', 
                             quotechar='"',quoting=csv.QUOTE_MINIMAL)
@@ -147,7 +147,7 @@ def nexcl_evaluation(config):
         score_m.append(score_avg)
         score_list.append(score_m)
 
-    out_csv = prob_csv.replace("prob", "eval")
+    out_csv = os.path.join(os.path.dirname(prob_csv), os.path.basename(prob_csv).replace("prob", "eval"))
     with open(out_csv, mode='w') as csv_file:
         csv_writer = csv.writer(csv_file, delimiter=',', 
                             quotechar='"',quoting=csv.QUOTE_MINIMAL)
@@ -163,7 +163,7 @@ def main():
     
     .. code-block:: none
 
-        pymic_evaluate_cls -cfg config.cfg
+        pymic_eval_cls --cfg config.cfg
 
     The configuration file should have an `evaluation` section with
     the following fields:
@@ -176,18 +176,24 @@ def main():
     :param pred_prob_csv: (str) The csv file for prediction probability.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("-cfg", help="configuration file for evaluation", 
+    parser.add_argument("--cfg", help="configuration file for evaluation",
                         required=False, default=None)
-    parser.add_argument("-metric", help="evaluation metrics, e.g., accuracy, or [accuracy, auc]", 
+    parser.add_argument("--metric", help="evaluation metrics, e.g., accuracy, or [accuracy, auc]",
                         required=False, default=None)
-    parser.add_argument("-gt_csv", help="csv file for ground truth", 
+    parser.add_argument("--gt_csv", help="csv file for ground truth",
                         required=False, default=None)
-    parser.add_argument("-pred_prob_csv", help="csv file for probability prediction", 
+    parser.add_argument("--pred_prob_csv", help="csv file for probability prediction",
                         required=False, default=None)
     args = parser.parse_args()
     print(args)
     if(args.cfg is not None):
         config = parse_config(args)['evaluation']
+    else:
+        if(args.metric is None or args.gt_csv is None or args.pred_prob_csv is None):
+            parser.error("provide --cfg or all of --metric, --gt_csv and --pred_prob_csv")
+        metrics = parse_value_from_string(args.metric)
+        config = {'metric': metrics if isinstance(metrics, list) else [metrics],
+                  'gt_csv': args.gt_csv, 'pred_prob_csv': args.pred_prob_csv}
 
     # config_file = str(sys.argv[1])
     # assert(os.path.isfile(config_file))

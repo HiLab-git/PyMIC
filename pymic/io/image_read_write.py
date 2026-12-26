@@ -139,13 +139,14 @@ def save_nd_array_as_image(data, image_name, reference_name = None, spacing = [1
         meta information is used.
     :param spacing: (list or tuple) the spacing of a volume data when `reference_name` is not provided.  
     """
+    image_name = os.fspath(image_name)
     data_dim = len(data.shape)
     assert(data_dim == 2 or data_dim == 3)
     if(image_name.endswith(".h5")):
         if(data_dim == 3):
-            image_name = image_name.replace(".h5", ".nii.gz")
+            image_name = image_name[:-3] + ".nii.gz"
         else:
-            image_name = image_name.replace(".h5", ".png")
+            image_name = image_name[:-3] + ".png"
     if (image_name.endswith(".nii.gz") or image_name.endswith(".nii") or
         image_name.endswith(".mha")):
         assert(data_dim == 3)

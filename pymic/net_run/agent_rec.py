@@ -17,6 +17,7 @@ from pymic.net_run.infer_func import Inferer
 from pymic.net_run.agent_seg import SegmentationAgent
 from pymic.loss.seg.mse import MAELoss, MSELoss
 from pymic.util.general import mixup, tensor_shape_match
+from pymic.util.path_utils import directory_name, portable_basename, flatten_path, manifest_path
 
 ReconstructionLossDict = {
     'MAELoss': MAELoss,
@@ -192,7 +193,7 @@ class ReconstructionAgent(SegmentationAgent):
         ckpt_dir    = self.config['training']['ckpt_dir']
         ckpt_prefix = self.config['training'].get('ckpt_prefix', None)
         if(ckpt_prefix is None):
-            ckpt_prefix = ckpt_dir.split('/')[-1]
+            ckpt_prefix = directory_name(ckpt_dir)
         # iter_start  = self.config['training']['iter_start']
         iter_start  = 0 
         iter_max    = self.config['training']['iter_max']
@@ -215,7 +216,7 @@ class ReconstructionAgent(SegmentationAgent):
         ckpt_init_mode = self.config['training'].get('ckpt_init_mode', 0)
         ckpt_for_optm  = None 
         if(ckpt_init_name is not None):
-            checkpoint = torch.load(ckpt_dir + "/" + ckpt_init_name, map_location = self.device)
+            checkpoint = torch.load(os.path.join(ckpt_dir, ckpt_init_name), map_location = self.device)
             pretrained_dict = checkpoint['model_state_dict']
             model_dict = self.net.module.state_dict() if (len(device_ids) > 1) else self.net.state_dict()
             pretrained_dict = {k: v for k, v in pretrained_dict.items() if \
@@ -271,9 +272,9 @@ class ReconstructionAgent(SegmentationAgent):
                     'valid_loss': self.min_val_loss,
                     'model_state_dict': self.best_model_wts,
                     'optimizer_state_dict': self.optimizer.state_dict()}
-                save_name = "{0:}/{1:}_best.pt".format(ckpt_dir, ckpt_prefix)
+                save_name = os.path.join(ckpt_dir, "{}_best.pt".format(ckpt_prefix))
                 torch.save(save_dict, save_name) 
-                txt_file = open("{0:}/{1:}_best.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                txt_file = open(os.path.join(ckpt_dir, "{}_best.txt".format(ckpt_prefix)), 'wt')
                 txt_file.write(str(self.max_val_it))
                 txt_file.close()
 
@@ -285,9 +286,9 @@ class ReconstructionAgent(SegmentationAgent):
                              'model_state_dict': self.net.module.state_dict() \
                                  if len(device_ids) > 1 else self.net.state_dict(),
                              'optimizer_state_dict': self.optimizer.state_dict()}
-                save_name = "{0:}/{1:}_{2:}.pt".format(ckpt_dir, ckpt_prefix, self.glob_it)
+                save_name = os.path.join(ckpt_dir, "{}_{}.pt".format(ckpt_prefix, self.glob_it))
                 torch.save(save_dict, save_name) 
-                txt_file = open("{0:}/{1:}_latest.txt".format(ckpt_dir, ckpt_prefix), 'wt')
+                txt_file = open(os.path.join(ckpt_dir, "{}_latest.txt".format(ckpt_prefix)), 'wt')
                 txt_file.write(str(self.glob_it))
                 txt_file.close()
             if(stop_now):
@@ -325,12 +326,9 @@ class ReconstructionAgent(SegmentationAgent):
             test_dir = self.config['dataset']['train_dir']
 
         for i in range(pred.shape[1]):
-            save_name = names[i][0].split('/')[-1] if ignore_dir else \
-                names[i][0].replace('/', '_')
+            save_name = portable_basename(names[i][0]) if ignore_dir else flatten_path(names[i][0])
             if((filename_replace_source is  not None) and (filename_replace_target is not None)):
                 save_name = save_name.replace(filename_replace_source, filename_replace_target)
             print(save_name)
-            save_name = "{0:}/{1:}".format(output_dir, save_name)
-            save_nd_array_as_image(pred[i][0], save_name, test_dir + '/' + names[i][0])
-
-            
+            save_name = os.path.join(output_dir, save_name)
+            save_nd_array_as_image(pred[i][0], save_name, manifest_path(test_dir, names[i][0]))

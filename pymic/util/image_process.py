@@ -8,6 +8,7 @@ import numpy as np
 import SimpleITK as sitk
 from scipy import ndimage
 from pymic.io.image_read_write import load_image_as_nd_array
+from pymic.util.path_utils import manifest_path, portable_basename
 
 def get_ND_bounding_box(volume, margin = None):
     """
@@ -386,7 +387,7 @@ def get_image_info(img_names, output_csv = None):
     print("shape median", shape_median)
 
     if(output_csv is not None):
-        img_names_short = [item.split("/")[-1] for item in img_names]
+        img_names_short = [portable_basename(item) for item in img_names]
         img_names_short.extend(["spacing min", "spacing max", "spacing median",
                             "shape min", "shape max", "shape median"])
         spacing_list.extend([spacing_min, spacing_max, spacing_median,
@@ -402,8 +403,8 @@ def get_average_mean_std(data_dir, data_csv):
     df = pd.read_csv(data_csv)
     mean_list, std_list = [], []
     for i in range(len(df)):
-        img_name = data_dir + "/" + df.iloc[i, 0]
-        lab_name = data_dir + "/" + df.iloc[i, 1]
+        img_name = manifest_path(data_dir, df.iloc[i, 0])
+        lab_name = manifest_path(data_dir, df.iloc[i, 1])
         img = load_image_as_nd_array(img_name)["data_array"][0]
         lab = load_image_as_nd_array(lab_name)["data_array"][0]
         voxels = img[lab>0]
@@ -422,7 +423,7 @@ def get_label_info(data_dir, label_csv, class_num):
     # mean_list, std_list = [], []
     num_no_tumor = 0
     for i in range(len(df)):
-        lab_name = data_dir + "/" + df.iloc[i, 1]
+        lab_name = manifest_path(data_dir, df.iloc[i, 1])
         lab = load_image_as_nd_array(lab_name)["data_array"][0]
         size_per_class = []
         for c in range(1, class_num):

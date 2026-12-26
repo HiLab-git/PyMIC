@@ -14,10 +14,10 @@ def main():
     """
     if(len(sys.argv) < 2):
         print('Number of arguments should be 2. e.g.')
-        print('   pymic_preprocess config.cfg')
+        print('   pymic_preprocess --cfg config.cfg')
         exit()
     parser = argparse.ArgumentParser()
-    parser.add_argument("cfg", help="configuration file for preprocessing")
+    parser.add_argument("--cfg", required=True, help="configuration file for preprocessing")
     args = parser.parse_args()
     if(not os.path.isfile(args.cfg)):
         raise ValueError("The config file does not exist: " + args.cfg)
