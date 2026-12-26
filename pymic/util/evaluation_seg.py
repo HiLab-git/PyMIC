@@ -10,6 +10,7 @@ import sys
 import pandas as pd
 import numpy as np
 from os.path import join
+from pathlib import Path
 from scipy import ndimage
 from pymic.io.image_read_write import *
 from pymic.util.image_process import *
@@ -316,7 +317,9 @@ def evaluation(config):
             name_score_list= []
             for i in range(len(gt_names)):
                 gt_full_name  = join(gt_dir, gt_names[i])
+                gt_full_name  = str(Path(gt_full_name).resolve())
                 seg_full_name = join(seg_dir, seg_names[i])
+                seg_full_name = str(Path(seg_full_name).resolve())
                 s_dict = load_image_as_nd_array(seg_full_name)
                 g_dict = load_image_as_nd_array(gt_full_name)
                 s_volume = s_dict["data_array"]; s_spacing = s_dict["spacing"]

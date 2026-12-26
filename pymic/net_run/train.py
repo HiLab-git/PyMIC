@@ -5,6 +5,7 @@ import logging
 import os
 import sys
 import shutil
+from pathlib import Path
 from datetime import datetime
 from pymic import TaskType
 from pymic.util.parse_config import *
@@ -71,18 +72,16 @@ def main():
     config   = synchronize_config(config)
 
     log_dir  = config['training']['ckpt_dir']
+    log_dir  = Path(log_dir).resolve() 
     if(not os.path.exists(log_dir)):
         os.makedirs(log_dir, exist_ok=True)
     datetime_str = str(datetime.now())[:-7].replace(":", "_")
-    if sys.version.startswith("3.9"):
-        logging.basicConfig(filename=log_dir+"/log_train_{0:}.txt".format(datetime_str), 
-                            level=logging.INFO, format='%(message)s', force=True) # for python 3.9
-    else:
-        logging.basicConfig(filename=log_dir+"/log_train_{0:}.txt".format(datetime_str), 
-                            level=logging.INFO, format='%(message)s') # for python 3.6
+    log_filename = os.path.join(log_dir, "log_train_{0:}.txt".format(datetime_str))
+    logging.basicConfig(filename=log_filename, 
+                        level=logging.INFO, format='%(message)s', force=True) # for python 3.9
     logging.getLogger().addHandler(logging.StreamHandler(sys.stdout))
-    dst_cfg = args.cfg if "/" not in args.cfg else args.cfg.split("/")[-1]
-    wrtie_config(config, log_dir + "/" + dst_cfg)
+    dst_cfg = os.path.basename(args.cfg) #args.cfg if "/" not in args.cfg else args.cfg.split("/")[-1]
+    wrtie_config(config, os.path.join(log_dir, dst_cfg))
 
     task     = config['dataset']['task_type']
     if(task == TaskType.CLASSIFICATION_ONE_HOT or task == TaskType.CLASSIFICATION_COEXIST):

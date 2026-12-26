@@ -39,8 +39,8 @@ from pymic.net.cnn.lcovnet3d import LCOVNet
 from pymic.net.net3d.unet3d_dual_branch import UNet3D_DualBranch
 
 # from pymic.net.net3d.mystunet import MySTUNet
-from pymic.net.transformer.unetr import UNETR
-from pymic.net.transformer.unetr_pp import UNETR_PP
+# from pymic.net.transformer.unetr import UNETR
+# from pymic.net.transformer.unetr_pp import UNETR_PP
 
 from pymic.net.specific.cctnet import CCTNet
 from pymic.net.specific.dbnet import DBNet
@@ -78,8 +78,8 @@ SegNetDict = {
     'LCOVNet': LCOVNet,
     'FMUNet': FMUNet,
 	'FMUNetV3': FMUNetV3,
-	'UNETR': UNETR,
-	'UNETR_PP': UNETR_PP,
+	# 'UNETR': UNETR,
+	# 'UNETR_PP': UNETR_PP,
 	# 'UNet3D_ScSE': UNet3D_ScSE,
 	# 'UNet3D_DualBranch': UNet3D_DualBranch, 
 	# 'MySTUNet': MySTUNet,

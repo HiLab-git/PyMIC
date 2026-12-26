@@ -4,6 +4,7 @@ import argparse
 import logging
 import os
 import sys
+from pathlib import Path
 from datetime import datetime
 from pymic import TaskType
 from pymic.util.parse_config import *
@@ -49,8 +50,8 @@ def main():
         logging.basicConfig(filename=log_dir+"/log_test.txt", 
                             level=logging.INFO, format='%(message)s') # for python 3.6
     logging.getLogger().addHandler(logging.StreamHandler(sys.stdout))
-    dst_cfg = args.cfg if "/" not in args.cfg else args.cfg.split("/")[-1]
-    wrtie_config(config, log_dir + "/" + dst_cfg)
+    dst_cfg = os.path.basename(args.cfg)
+    wrtie_config(config, os.path.join(log_dir, dst_cfg))
     task    = config['dataset']['task_type']
     if(task == TaskType.CLASSIFICATION_ONE_HOT or task == TaskType.CLASSIFICATION_COEXIST):
         agent = ClassificationAgent(config, 'test')

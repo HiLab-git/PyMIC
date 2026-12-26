@@ -6,6 +6,7 @@ import os
 import h5py 
 import pandas as pd
 import numpy as np
+from pathlib import Path
 from torch.utils.data import Dataset
 from pymic import TaskType
 from pymic.io.image_read_write import load_image_as_nd_array
@@ -44,11 +45,11 @@ class NiftyDataset(Dataset):
     def __init__(self, root_dir, csv_file, modal_num = 1, image_dim = 3, 
             allow_missing_modal = False, label_key = "label",
             transform=None, task = TaskType.SEGMENTATION):
-        self.root_dir   = root_dir
+        self.root_dir   = Path(root_dir).resolve()
         if(csv_file is not None):
             self.csv_items  = pd.read_csv(csv_file)
         else:
-            img_names = os.listdir(root_dir)
+            img_names = os.listdir(self.root_dir)
             img_names = [item for item in img_names if ("nii" in item or "jpg" in item or 
                 "jpeg" in item or "bmp" in item or "png" in item)]
             csv_dict = {"image":img_names}
@@ -69,7 +70,7 @@ class NiftyDataset(Dataset):
         logging.warning(temp_name)
         if(temp_name.endswith(".h5")):
             self.h5files = True
-            temp_full_name = "{0:}/{1:}".format(self.root_dir, temp_name)
+            temp_full_name = os.path.join(self.root_dir, temp_name)
             h5f = h5py.File(temp_full_name, 'r')
             if(self.label_key not in h5f):
                 self.with_label = False
@@ -98,7 +99,8 @@ class NiftyDataset(Dataset):
         csv_keys = list(self.csv_items.keys())        
         label_idx  = csv_keys.index(self.label_key)
         label_name = self.csv_items.iloc[idx, label_idx]
-        label_name_full = "{0:}/{1:}".format(self.root_dir, label_name)
+        label_name_full = os.path.join(self.root_dir, label_name)
+        label_name_full = str(Path(label_name_full).resolve())
         label = load_image_as_nd_array(label_name_full)['data_array']
         if(self.task ==  TaskType.SEGMENTATION):
             label = np.asarray(label, np.int32)
@@ -107,7 +109,7 @@ class NiftyDataset(Dataset):
         return label, label_name
 
     def __get_pixel_weight__(self, idx):
-        weight_name = "{0:}/{1:}".format(self.root_dir, 
+        weight_name = os.path.join(self.root_dir, 
             self.csv_items.iloc[idx, self.pixel_weight_idx])
         weight = load_image_as_nd_array(weight_name)['data_array']
         weight = np.asarray(weight, np.float32)
@@ -137,7 +139,7 @@ class NiftyDataset(Dataset):
         image_shape = None 
         if(self.h5files):
             sample_name = self.csv_items.iloc[idx, 0]
-            h5f = h5py.File(self.root_dir + '/' +  sample_name, 'r')
+            h5f = h5py.File(os.path.join(self.root_dir, sample_name), 'r')
             img = check_and_expand_dim(h5f['image'][:], self.image_dim)
             sample = {'image':img}
             if(self.with_label):
@@ -147,7 +149,8 @@ class NiftyDataset(Dataset):
         else:            
             for i in range (self.modal_num):
                 image_name = self.csv_items.iloc[idx, i]
-                image_full_name = "{0:}/{1:}".format(self.root_dir, image_name)
+                image_full_name = os.path.join(self.root_dir, image_name)
+                image_full_name = str(Path(image_full_name).resolve())
                 if(os.path.exists(image_full_name)):
                     image_dict = load_image_as_nd_array(image_full_name)
                     image_data = image_dict['data_array']
@@ -197,9 +200,7 @@ class ClassificationDataset(Dataset):
     """
     def __init__(self, root_dir, csv_file, modal_num = 1, class_num = 2, 
             with_label = False, transform=None, task = TaskType.CLASSIFICATION_ONE_HOT):
-        # super(ClassificationDataset, self).__init__(root_dir, 
-        #     csv_file, modal_num, with_label, transform, task)
-        self.root_dir   = root_dir
+        self.root_dir   = Path(root_dir).resolve()
         self.csv_items  = pd.read_csv(csv_file)
         self.modal_num  = modal_num
         self.with_label = with_label
@@ -233,8 +234,8 @@ class ClassificationDataset(Dataset):
     def __getitem__(self, idx):
         names_list, image_list = [], []
         for i in range (self.modal_num):
-            image_name = self.csv_items.iloc[idx, i]
-            image_full_name = "{0:}/{1:}".format(self.root_dir, image_name)
+            image_name = Path(self.csv_items.iloc[idx, i]).resolve()
+            image_full_name = os.path.join(self.root_dir, image_name)
             image_dict = load_image_as_nd_array(image_full_name)
             image_data = image_dict['data_array']
             names_list.append(image_name)
