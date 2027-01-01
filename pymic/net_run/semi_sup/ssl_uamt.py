@@ -57,9 +57,9 @@ class SSLUncertaintyAwareMeanTeacher(SSLMeanTeacher):
             y0   = self.convert_tensor_type(data_lab['label_prob'])  
             x1   = self.convert_tensor_type(data_unlab['image'])
             inputs = torch.cat([x0, x1], dim = 0)               
-            inputs, y0 = inputs.to(self.device), y0.to(self.device)
+            inputs, y0 = inputs.to(self.device, non_blocking=True), y0.to(self.device, non_blocking=True)
             inputs_ema = x1 + torch.clamp(torch.randn_like(x1) * 0.1, -0.2, 0.2)
-            inputs_ema = inputs_ema.to(self.device)
+            inputs_ema = inputs_ema.to(self.device, non_blocking=True)
 
             # zero the parameter gradients
             self.optimizer.zero_grad()
@@ -84,7 +84,7 @@ class SSLUncertaintyAwareMeanTeacher(SSLMeanTeacher):
                 ema_inputs_r = torch.cat([x1, x1], dim = 0)
                 ema_inputs_r = ema_inputs_r + \
                     torch.clamp(torch.randn_like(ema_inputs_r) * 0.1, -0.2, 0.2)
-                ema_inputs_r = ema_inputs_r.to(self.device)
+                ema_inputs_r = ema_inputs_r.to(self.device, non_blocking=True)
                 with torch.no_grad():
                     ema_outputs_r = self.net_ema(ema_inputs_r)
                 # reshape from [2B, C, D, H, W] to [2, B, C, D, H, W]

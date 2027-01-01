@@ -31,6 +31,34 @@ After training, run the following command for testing:
 Configuration File
 ------------------
 
+Data loading options
+~~~~~~~~~~~~~~~~~~~~
+
+The following options can be set in the corresponding configuration sections.
+For example
+
+.. code-block:: none
+
+   [dataset]
+   num_worker = 4
+   pin_memory = True
+   persistent_workers = True
+   prefetch_factor = 2
+
+   [training]
+   train_dice_interval = 10
+
+The default worker count remains 8 for the main training loader.
+Pinned memory defaults to whether CUDA is available. Persistent workers
+and prefetching apply when the worker count is positive. The prefetch factor
+is the number of batches prefetched per worker. Reduce it or the worker count
+if memory use is high.
+
+For standard segmentation training, `train_dice_interval` controls how often
+training Dice is computed within each validation interval. The default is 1.
+Larger values report an average over fewer training batches. Validation Dice
+is still computed on the validation set.
+
 PyMIC uses configuration files to specify the setting and parameters of a deep 
 learning pipeline, so that users can reuse the code and minimize their workload.
 Users can use configuration files to config almost all the componets involved, 

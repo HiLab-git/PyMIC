@@ -11,6 +11,7 @@ from pymic.loss.seg.util import get_soft_label
 from pymic.loss.seg.util import reshape_prediction_and_ground_truth
 from pymic.loss.seg.util import get_classwise_dice
 from pymic.net_run.agent_seg import SegmentationAgent
+from pymic.net_run.agent_abstract import worker_init_fn
 from pymic.util.parse_config import *
 from pymic.util.ramps import get_rampup_ratio
 
@@ -144,18 +145,15 @@ class NLLDAST(SegmentationAgent):
         if(self.stage == 'train'):
             if(self.train_set_noise is None):
                 self.train_set_noise = self.get_noisy_dataset_from_config()
-            if(self.deterministic):
-                def worker_init_fn(worker_id):
-                    random.seed(self.random_seed + worker_id)
-                worker_init = worker_init_fn
-            else:
-                worker_init = None
+            worker_init = worker_init_fn if self.deterministic else None
+            generator = torch.Generator()
+            generator.manual_seed(self.random_seed + 1)
 
             bn_train_noise = self.config['dataset']['train_batch_size_noise']
             num_worker = self.config['dataset'].get('num_worker', 16)
             self.train_loader_noise = torch.utils.data.DataLoader(self.train_set_noise, 
-                batch_size = bn_train_noise, shuffle=True, num_workers= num_worker,
-                worker_init_fn=worker_init)
+                batch_size = bn_train_noise, shuffle=True, **self.loader_options(num_worker),
+                worker_init_fn=worker_init, generator=generator)
 
     def training(self):
         class_num   = self.config['network']['class_num']
@@ -189,8 +187,8 @@ class NLLDAST(SegmentationAgent):
             y0 = self.convert_tensor_type(data_cl['label_prob'])  
             x1 = self.convert_tensor_type(data_no['image'])  # noisy sample
             y1 = self.convert_tensor_type(data_no['label_prob']) 
-            inputs = torch.cat([x0, x1], dim = 0).to(self.device)               
-            y0, y1 = y0.to(self.device), y1.to(self.device)
+            inputs = torch.cat([x0, x1], dim = 0).to(self.device, non_blocking=True)
+            y0, y1 = y0.to(self.device, non_blocking=True), y1.to(self.device, non_blocking=True)
             
             # zero the parameter gradients
             self.optimizer.zero_grad()
@@ -275,4 +273,4 @@ class NLLDAST(SegmentationAgent):
         rank_length = nll_cfg.get("dast_rank_length", 20)
         self.noisy_rank = Rank(rank_length)
         self.clean_rank = Rank(rank_length)
-        super(NLLDAST, self).train_valid()    
+        super(NLLDAST, self).train_valid()

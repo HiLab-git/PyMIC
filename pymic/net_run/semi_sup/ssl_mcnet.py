@@ -68,7 +68,7 @@ class SSLMCNet(SSLSegAgent):
             y0   = self.convert_tensor_type(data_lab['label_prob'])  
             x1   = self.convert_tensor_type(data_unlab['image'])
             inputs = torch.cat([x0, x1], dim = 0)               
-            inputs, y0 = inputs.to(self.device), y0.to(self.device)
+            inputs, y0 = inputs.to(self.device, non_blocking=True), y0.to(self.device, non_blocking=True)
             
             # zero the parameter gradients
             self.optimizer.zero_grad()

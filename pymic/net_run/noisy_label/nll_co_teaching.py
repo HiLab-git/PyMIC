@@ -66,7 +66,7 @@ class NLLCoTeaching(SegmentationAgent):
             # get the inputs
             inputs      = self.convert_tensor_type(data['image'])
             labels_prob = self.convert_tensor_type(data['label_prob'])
-            inputs, labels_prob = inputs.to(self.device), labels_prob.to(self.device)
+            inputs, labels_prob = inputs.to(self.device, non_blocking=True), labels_prob.to(self.device, non_blocking=True)
 
             # zero the parameter gradients
             self.optimizer.zero_grad()

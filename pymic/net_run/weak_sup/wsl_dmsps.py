@@ -63,7 +63,7 @@ class WSLDMSPS(WSLDMPLS):
             inputs = self.convert_tensor_type(data['image'])
             y      = self.convert_tensor_type(data['label_prob'])  
                          
-            inputs, y = inputs.to(self.device), y.to(self.device)
+            inputs, y = inputs.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True)
             # zero the parameter gradients
             self.optimizer.zero_grad()
                 

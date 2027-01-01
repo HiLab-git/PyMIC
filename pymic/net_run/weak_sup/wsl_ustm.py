@@ -67,7 +67,7 @@ class WSLUSTM(WSLSegAgent):
             inputs = self.convert_tensor_type(data['image'])
             y      = self.convert_tensor_type(data['label_prob'])  
                          
-            inputs, y = inputs.to(self.device), y.to(self.device)
+            inputs, y = inputs.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True)
             
             # zero the parameter gradients
             self.optimizer.zero_grad()
@@ -96,7 +96,7 @@ class WSLUSTM(WSLSegAgent):
                 ema_inputs_r = torch.cat([inputs_rot, inputs_rot], dim = 0)
                 ema_inputs_r = ema_inputs_r + \
                     torch.clamp(torch.randn_like(ema_inputs_r) * 0.1, -0.2, 0.2)
-                ema_inputs_r = ema_inputs_r.to(self.device)
+                ema_inputs_r = ema_inputs_r.to(self.device, non_blocking=True)
                 with torch.no_grad():
                     ema_outputs_r = self.net_ema(ema_inputs_r)
                 # reshape from [2B, C, D, H, W] to [2, B, C, D, H, W]
@@ -148,4 +148,4 @@ class WSLUSTM(WSLSegAgent):
         weight_scalar    = {'regular_w':train_scalars['regular_w']}
         self.summ_writer.add_scalars('loss_reg', loss_reg_scalar, glob_it)
         self.summ_writer.add_scalars('weight', weight_scalar, glob_it)
-        super(WSLUSTM, self).write_scalars(train_scalars, valid_scalars, lr_value, glob_it) 
+        super(WSLUSTM, self).write_scalars(train_scalars, valid_scalars, lr_value, glob_it)

@@ -79,7 +79,7 @@ class SSLCPS(SSLSegAgent):
             if(mixup_prob > 0 and random() < mixup_prob):
                 x0, y0 = mixup(x0, y0) 
             inputs = torch.cat([x0, x1], dim = 0)               
-            inputs, y0 = inputs.to(self.device), y0.to(self.device)
+            inputs, y0 = inputs.to(self.device, non_blocking=True), y0.to(self.device, non_blocking=True)
 
             # zero the parameter gradients
             self.optimizer.zero_grad()

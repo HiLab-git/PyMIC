@@ -167,8 +167,12 @@ class SegmentationAgent(NetRunAgent):
         class_num   = self.config['network']['class_num']
         iter_valid  = self.config['training']['iter_valid']
         mixup_prob  = self.config['training'].get('mixup_probability', 0.0)
+        dice_interval = self.config['training'].get('train_dice_interval', 1)
+        if not isinstance(dice_interval, int) or dice_interval < 1:
+            raise ValueError("train_dice_interval must be a positive integer")
         train_loss  = 0
-        train_dice_list = []
+        train_dice_sum = None
+        dice_count = 0
         data_time, gpu_time, loss_time, back_time = 0, 0, 0, 0
         self.net.train()
         for it in range(iter_valid):
@@ -203,7 +207,8 @@ class SegmentationAgent(NetRunAgent):
             # continue
             
 
-            inputs, labels_prob = inputs.to(self.device), labels_prob.to(self.device)
+            inputs = inputs.to(self.device, non_blocking=True)
+            labels_prob = labels_prob.to(self.device, non_blocking=True)
 
             # zero the parameter gradients
             self.optimizer.zero_grad()
@@ -216,22 +221,23 @@ class SegmentationAgent(NetRunAgent):
             loss.backward()
             t4 = time.time()
             self.optimizer.step()
-            train_loss = train_loss + loss.item()
-            # get dice evaluation for each class
-            if(isinstance(outputs, tuple) or isinstance(outputs, list)):
-                outputs = outputs[0] 
-            outputs_argmax = torch.argmax(outputs, dim = 1, keepdim = True)
-            soft_out       = get_soft_label(outputs_argmax, class_num, self.tensor_type)
-            soft_out, labels_prob = reshape_prediction_and_ground_truth(soft_out, labels_prob) 
-            dice_list = get_classwise_dice(soft_out, labels_prob)
-            train_dice_list.append(dice_list.cpu().numpy())
+            train_loss = train_loss + loss.detach()
+            if it % dice_interval == 0:
+                with torch.no_grad():
+                    pred = outputs[0] if isinstance(outputs, (tuple, list)) else outputs
+                    outputs_argmax = torch.argmax(pred, dim=1, keepdim=True)
+                    soft_out = get_soft_label(outputs_argmax, class_num, self.tensor_type)
+                    soft_out, target = reshape_prediction_and_ground_truth(soft_out, labels_prob)
+                    dice = get_classwise_dice(soft_out, target)
+                    train_dice_sum = dice if train_dice_sum is None else train_dice_sum + dice
+                    dice_count += 1
 
             data_time = data_time + t1 - t0 
             gpu_time  = gpu_time  + t2 - t1
             loss_time = loss_time + t3 - t2
             back_time = back_time + t4 - t3
-        train_avg_loss = train_loss / iter_valid
-        train_cls_dice = np.asarray(train_dice_list).mean(axis = 0)
+        train_avg_loss = (train_loss / iter_valid).item()
+        train_cls_dice = (train_dice_sum / dice_count).cpu().numpy()
         train_avg_dice = train_cls_dice[1:].mean()
 
         train_scalers = {'loss': train_avg_loss, 'avg_fg_dice':train_avg_dice,\
@@ -267,7 +273,7 @@ class SegmentationAgent(NetRunAgent):
                     raise ValueError("label_prob is not found in validation data, make sure" + 
                         "that LabelToProbability is used in valid_transform.")
                 labels_prob = self.convert_tensor_type(data['label_prob'])
-                inputs, labels_prob  = inputs.to(self.device), labels_prob.to(self.device)
+                inputs, labels_prob  = inputs.to(self.device, non_blocking=True), labels_prob.to(self.device, non_blocking=True)
                 batch_n = inputs.shape[0]
                 outputs = self.inferer.run(self.net, inputs)
 

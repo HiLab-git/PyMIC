@@ -290,21 +290,33 @@ class NetRunAgent(object):
             g_train    = torch.Generator()
             g_train.manual_seed(self.random_seed)
             self.train_loader = torch.utils.data.DataLoader(self.train_set, 
-                batch_size = bn_train, shuffle=True, num_workers= num_worker,
+                batch_size = bn_train, shuffle=True, **self.loader_options(num_worker),
                 worker_init_fn=worker_init, generator = g_train, drop_last = True)
             if(self.valid_set is not None):
                 bn_valid = self.config['dataset'].get('valid_batch_size', 1)
                 g_valid = torch.Generator()
                 g_valid.manual_seed(self.random_seed)
                 self.valid_loader = torch.utils.data.DataLoader(self.valid_set, 
-                    batch_size = bn_valid, shuffle=False, num_workers= num_worker,
+                    batch_size = bn_valid, shuffle=False, **self.loader_options(num_worker),
                     worker_init_fn=worker_init, generator = g_valid)
         else:
             bn_test = self.config['dataset'].get('test_batch_size', 1)
             if(self.test_set  is None):
                 self.test_set  = self.get_stage_dataset_from_config('test')
             self.test_loader = torch.utils.data.DataLoader(self.test_set, 
-                batch_size = bn_test, shuffle=False, num_workers= bn_test)
+                batch_size = bn_test, shuffle=False, **self.loader_options(bn_test))
+
+    def loader_options(self, num_worker):
+        """Build options valid for both single and multi process loading."""
+        cfg = self.config['dataset']
+        options = {
+            'num_workers': num_worker,
+            'pin_memory': cfg.get('pin_memory', torch.cuda.is_available()),
+        }
+        if num_worker > 0:
+            options['persistent_workers'] = cfg.get('persistent_workers', True)
+            options['prefetch_factor'] = cfg.get('prefetch_factor', 2)
+        return options
        
     def create_optimizer(self, params, checkpoint = None):
         """

@@ -87,7 +87,7 @@ class ReconstructionAgent(SegmentationAgent):
             #     break
             # return
 
-            inputs, label = inputs.to(self.device), label.to(self.device)
+            inputs, label = inputs.to(self.device, non_blocking=True), label.to(self.device, non_blocking=True)
             
             # zero the parameter gradients
             self.optimizer.zero_grad()
@@ -143,7 +143,7 @@ class ReconstructionAgent(SegmentationAgent):
             for data in validIter:
                 inputs = self.convert_tensor_type(data['image'])
                 label  = self.convert_tensor_type(data['label'])
-                inputs, label  = inputs.to(self.device), label.to(self.device)
+                inputs, label  = inputs.to(self.device, non_blocking=True), label.to(self.device, non_blocking=True)
                 outputs = self.inferer.run(self.net, inputs)
                 # The tensors are on CPU when calculating loss for validation data
                 loss = self.get_loss_value(data, outputs, label)

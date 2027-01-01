@@ -70,7 +70,7 @@ class WSLDMPLS(WSLSegAgent):
             inputs = self.convert_tensor_type(data['image'])
             y      = self.convert_tensor_type(data['label_prob'])  
                          
-            inputs, y = inputs.to(self.device), y.to(self.device)
+            inputs, y = inputs.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True)
             
             # zero the parameter gradients
             self.optimizer.zero_grad()
@@ -128,4 +128,4 @@ class WSLDMPLS(WSLSegAgent):
         weight_scalar    = {'regular_w':train_scalars['regular_w']}
         self.summ_writer.add_scalars('loss_reg', loss_reg_scalar, glob_it)
         self.summ_writer.add_scalars('weight', weight_scalar, glob_it)
-        super(WSLDMPLS, self).write_scalars(train_scalars, valid_scalars, lr_value, glob_it) 
+        super(WSLDMPLS, self).write_scalars(train_scalars, valid_scalars, lr_value, glob_it)

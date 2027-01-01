@@ -11,7 +11,7 @@ from pymic.util.ramps import get_rampup_ratio
 class WSLGatedCRF(WSLSegAgent):
     """
     Implementation of the Gated CRF loss for weakly supervised segmentation.
-        
+
     * Reference: Anton Obukhov, Stamatios Georgoulis, Dengxin Dai, Luc Van Gool:
       Gated CRF Loss for Weakly Supervised Semantic Image Segmentation.
       `CoRR <http://arxiv.org/abs/1906.04651>`_, abs/1906.04651, 2019.
@@ -62,7 +62,7 @@ class WSLGatedCRF(WSLSegAgent):
             inputs = self.convert_tensor_type(data['image'])
             y      = self.convert_tensor_type(data['label_prob'])  
                          
-            inputs, y = inputs.to(self.device), y.to(self.device)
+            inputs, y = inputs.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True)
             
             # zero the parameter gradients
             self.optimizer.zero_grad()
@@ -120,4 +120,3 @@ class WSLGatedCRF(WSLSegAgent):
         self.summ_writer.add_scalars('loss_reg', loss_reg_scalar, glob_it)
         self.summ_writer.add_scalars('weight', weight_scalar, glob_it)
         super(WSLGatedCRF, self).write_scalars(train_scalars, valid_scalars, lr_value, glob_it) 
-        

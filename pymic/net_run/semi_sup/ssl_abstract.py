@@ -11,6 +11,7 @@ from pymic.loss.seg.util import reshape_prediction_and_ground_truth
 from pymic.loss.seg.util import get_classwise_dice
 from pymic.loss.seg.ssl import EntropyLoss
 from pymic.net_run.agent_seg import SegmentationAgent
+from pymic.net_run.agent_abstract import worker_init_fn
 from pymic.transform.trans_dict import TransformDict
 
 class SSLSegAgent(SegmentationAgent):
@@ -69,18 +70,15 @@ class SSLSegAgent(SegmentationAgent):
         if(self.stage == 'train'):
             if(self.train_set_unlab is None):
                 self.train_set_unlab = self.get_unlabeled_dataset_from_config()
-            if(self.deterministic):
-                def worker_init_fn(worker_id):
-                    random.seed(self.random_seed+worker_id)
-                worker_init = worker_init_fn
-            else:
-                worker_init = None
+            worker_init = worker_init_fn if self.deterministic else None
+            generator = torch.Generator()
+            generator.manual_seed(self.random_seed + 1)
 
             bn_train_unlab = self.config['dataset']['train_batch_size_unlab']
             num_worker = self.config['dataset'].get('num_worker', 16)
             self.train_loader_unlab = torch.utils.data.DataLoader(self.train_set_unlab, 
-                batch_size = bn_train_unlab, shuffle=True, num_workers= num_worker,
-                worker_init_fn=worker_init, drop_last = True)
+                batch_size = bn_train_unlab, shuffle=True, **self.loader_options(num_worker),
+                worker_init_fn=worker_init, generator=generator, drop_last = True)
 
     def write_scalars(self, train_scalars, valid_scalars, lr_value, glob_it):
         loss_scalar ={'train':train_scalars['loss']}
